@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CALC OF DUTY: SHI NO NUMA</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:'Share Tech Mono',monospace;color:#e0e0e0;}
+
+/* SCREENS */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+.screen.active{display:flex;}
+
+/* START */
+#startScreen{background:radial-gradient(ellipse at 50% 55%,#071408,#000);}
+.title1{font-family:'Press Start 2P',monospace;font-size:clamp(16px,4vw,36px);color:#39ff14;text-shadow:0 0 20px #39ff14aa;text-align:center;}
+.title2{font-family:'Press Start 2P',monospace;font-size:clamp(9px,2vw,16px);color:#ffb300;text-align:center;}
+.sub{font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.4vw,11px);color:#cc2200;letter-spacing:2px;}
+.desc{font-size:12px;color:#777;text-align:center;line-height:2.2;max-width:460px;}
+.desc b{color:#39ff14;}
+.btn{font-family:'Press Start 2P',monospace;font-size:clamp(9px,1.6vw,13px);background:#000;color:#39ff14;border:2px solid #39ff14;padding:14px 40px;cursor:pointer;transition:all .15s;}
+.btn:hover{background:#39ff14;color:#000;}
+
+/* GAME SCREEN */
+#gameScreen{background:#000;justify-content:flex-start;align-items:stretch;}
+#gameScreen.active{display:flex;}
+
+/* HUD */
+#hud{display:flex;align-items:center;gap:14px;padding:7px 14px;background:#03080200;border-bottom:1px solid #1a3010;flex-shrink:0;flex-wrap:wrap;z-index:10;}
+.hs{display:flex;flex-direction:column;align-items:center;}
+.hl{font-family:'Press Start 2P',monospace;font-size:6px;color:#3a5a2a;margin-bottom:2px;}
+.hv{font-family:'Press Start 2P',monospace;font-size:12px;}
+.hv.g{color:#39ff14;} .hv.r{color:#cc2200;} .hv.a{color:#ffb300;}
+#hpWrap{width:100px;height:9px;background:#1a0000;border:1px solid #8b0000;}
+#hpFill{height:100%;background:#cc2200;transition:width .3s;}
+#waveBadge{font-family:'Press Start 2P',monospace;font-size:8px;color:#39ff14;border:1px solid #39ff14;padding:3px 8px;margin-left:auto;}
+
+/* CANVAS WRAP */
+#canvasWrap{flex:1;position:relative;overflow:hidden;}
+#gc{display:block;width:100%;height:100%;}
+
+/* OVERLAYS */
+#waveBanner{position:absolute;top:30%;left:50%;transform:translateX(-50%);font-family:'Press Start 2P',monospace;font-size:clamp(18px,5vw,42px);color:#cc2200;text-shadow:0 0 20px #cc2200;pointer-events:none;opacity:0;transition:opacity .4s;text-align:center;z-index:10;white-space:nowrap;}
+
+/* QUESTION PANEL */
+#qPanel{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:min(95%,540px);background:#04090300;border:2px solid #cc2200;padding:16px 18px 14px;display:none;z-index:20;backdrop-filter:blur(2px);}
+#qPanel.open{display:block;}
+#qHead{font-family:'Press Start 2P',monospace;font-size:8px;color:#cc2200;margin-bottom:6px;}
+#qZName{font-size:11px;color:#39ff14;margin-bottom:10px;}
+#qProb{font-family:'Press Start 2P',monospace;font-size:clamp(11px,2.5vw,17px);color:#ffb300;text-align:center;padding:12px;background:#000;border:1px solid #2a2a2a;margin-bottom:12px;}
+#qChoices{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.qc{font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.4vw,10px);background:#050a03;border:1px solid #2a2a2a;color:#ccc;padding:11px 6px;cursor:pointer;text-align:center;}
+.qc:hover{border-color:#ffb300;color:#ffb300;}
+.qc.ok{background:#071a07;border-color:#39ff14;color:#39ff14;}
+.qc.no{background:#1a0703;border-color:#cc2200;color:#cc2200;}
+#qRes{font-family:'Press Start 2P',monospace;font-size:9px;margin-top:10px;text-align:center;min-height:16px;}
+#qRes.good{color:#39ff14;} #qRes.bad{color:#cc2200;}
+
+/* BUY PANEL */
+#buyPanel{position:absolute;inset:0;background:rgba(0,0,0,.75);z-index:25;display:none;align-items:center;justify-content:center;}
+#buyPanel.open{display:flex;}
+#buyBox{background:#04090300;border:2px solid #ffb300;padding:20px 24px;max-width:380px;width:90%;}
+#buyBox h2{font-family:'Press Start 2P',monospace;font-size:11px;color:#ffb300;margin-bottom:12px;}
+#buyInfo{font-size:11px;color:#888;margin-bottom:14px;line-height:1.8;}
+.brow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #1a2a10;}
+.brow:last-of-type{border:none;}
+.bname{font-family:'Press Start 2P',monospace;font-size:8px;color:#ddd;}
+.bcost{font-family:'Press Start 2P',monospace;font-size:8px;color:#ffb300;}
+.bbtn{font-family:'Press Start 2P',monospace;font-size:7px;background:#000;border:1px solid #39ff14;color:#39ff14;padding:5px 10px;cursor:pointer;}
+.bbtn:hover{background:#39ff14;color:#000;}
+.bbtn:disabled{border-color:#333;color:#333;cursor:not-allowed;}
+#buyClose{margin-top:12px;font-family:'Press Start 2P',monospace;font-size:8px;background:none;border:1px solid #444;color:#444;padding:7px 16px;cursor:pointer;width:100%;}
+#buyClose:hover{border-color:#aaa;color:#aaa;}
+
+/* KILL FEED */
+#kf{position:absolute;top:6px;right:8px;display:flex;flex-direction:column;gap:3px;pointer-events:none;z-index:9;}
+.ke{font-size:10px;color:#39ff14;background:rgba(0,0,0,.7);padding:2px 7px;border-left:2px solid #cc2200;animation:kfout 3s forwards;}
+@keyframes kfout{0%,70%{opacity:1}100%{opacity:0}}
+
+/* FLOAT TEXT */
+.ft{position:absolute;font-family:'Press Start 2P',monospace;font-size:11px;pointer-events:none;z-index:12;animation:ftup 1s forwards;transform:translate(-50%,-50%);}
+.ft.kill{color:#39ff14;} .ft.hurt{color:#cc2200;} .ft.pts{color:#ffb300;}
+@keyframes ftup{0%{opacity:1;transform:translate(-50%,-50%) translateY(0)}100%{opacity:0;transform:translate(-50%,-50%) translateY(-48px)}}
+
+/* DOOR HINT */
+#doorHint{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);font-family:'Press Start 2P',monospace;font-size:9px;color:#ffb300;background:rgba(0,0,0,.8);border:1px solid #ffb300;padding:5px 14px;pointer-events:none;opacity:0;transition:opacity .3s;z-index:9;}
+
+/* GAME OVER */
+#goScreen{background:radial-gradient(ellipse,#1a0000,#000);}
+.gotitle{font-family:'Press Start 2P',monospace;font-size:clamp(22px,6vw,52px);text-shadow:0 0 20px currentColor;}
+.gostats{font-family:'Press Start 2P',monospace;text-align:center;line-height:3;}
+.gostats .gl{font-size:8px;color:#444;}
+.gostats .gv{font-size:17px;color:#ffb300;}
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen active">
+  <div class="title1">CALC OF DUTY</div>
+  <div class="title2">SHI NO NUMA</div>
+  <div class="sub">☠ ZOMBIE INTEGRALS ☠</div>
+  <div class="desc">
+    <b>WASD / Arrows</b> — move around the swamp<br>
+    Zombies auto-attack when close — solve to kill<br>
+    Correct answer → <b>kills zombie + points</b><br>
+    Wrong answer → <b>you take damage</b><br>
+    Press <b>[E]</b> near a glowing door to buy area<br>
+    Survive all <b>5 waves</b> to win!
+  </div>
+  <button class="btn" onclick="startGame()">▶ START SLAYING</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" class="screen">
+  <div id="hud">
+    <div class="hs"><span class="hl">HEALTH</span><div id="hpWrap"><div id="hpFill" style="width:100%"></div></div></div>
+    <div class="hs"><span class="hl">POINTS</span><span class="hv a" id="hPts">0</span></div>
+    <div class="hs"><span class="hl">KILLS</span><span class="hv r" id="hKills">0</span></div>
+    <div class="hs"><span class="hl">ZOMBIES</span><span class="hv g" id="hZombies">0</span></div>
+    <div id="waveBadge">WAVE 1</div>
+  </div>
+  <div id="canvasWrap">
+    <canvas id="gc"></canvas>
+    <div id="waveBanner"></div>
+    <div id="kf"></div>
+    <div id="doorHint">[E] BUY DOOR</div>
+    <div id="qPanel">
+      <div id="qHead">⚠ SOLVE OR DIE ⚠</div>
+      <div id="qZName"></div>
+      <div id="qProb"></div>
+      <div id="qChoices"></div>
+      <div id="qRes"></div>
+    </div>
+    <div id="buyPanel">
+      <div id="buyBox">
+        <h2>🔒 BUY DOOR</h2>
+        <div id="buyInfo"></div>
+        <div id="buyRows"></div>
+        <button id="buyClose" onclick="closeBuy()">[ CLOSE ]</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="goScreen" class="screen">
+  <div class="gotitle" id="goTitle">YOU DIED</div>
+  <div class="gostats">
+    <div class="gl">FINAL POINTS</div><div class="gv" id="goP">0</div>
+    <div class="gl">ZOMBIES KILLED</div><div class="gv" id="goK">0</div>
+    <div class="gl">WAVE REACHED</div><div class="gv" id="goW">1</div>
+    <div class="gl">AREAS UNLOCKED</div><div class="gv" id="goA">0</div>
+  </div>
+  <button class="btn" onclick="location.reload()">↺ TRY AGAIN</button>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// QUESTIONS  (tier 1 = waves 1-2, 2 = 3-4, 3 = wave 5)
+// ─────────────────────────────────────────
+const QS = [
+  {t:1,p:"∫ x² dx",       a:"x³/3 + C",      c:["x³/3 + C","2x + C","x³ + C","x²/2 + C"]},
+  {t:1,p:"∫ 3x² dx",      a:"x³ + C",        c:["x³ + C","6x + C","3x³ + C","3x + C"]},
+  {t:1,p:"∫ 5 dx",        a:"5x + C",        c:["5x + C","5 + C","x + C","5x² + C"]},
+  {t:1,p:"∫ x dx",        a:"x²/2 + C",      c:["x²/2 + C","x + C","2x + C","x² + C"]},
+  {t:1,p:"∫ 4x³ dx",      a:"x⁴ + C",        c:["x⁴ + C","12x² + C","4x⁴ + C","x³ + C"]},
+  {t:1,p:"∫ 6x dx",       a:"3x² + C",       c:["3x² + C","6x² + C","6 + C","3x + C"]},
+  {t:1,p:"∫ 7x⁶ dx",      a:"x⁷ + C",        c:["x⁷ + C","42x⁵ + C","7x⁷ + C","x⁶ + C"]},
+  {t:2,p:"∫ (2x+3) dx",   a:"x² + 3x + C",   c:["x² + 3x + C","2x² + 3 + C","2 + C","x² + 3 + C"]},
+  {t:2,p:"∫ (x²-4x) dx",  a:"x³/3 - 2x² + C",c:["x³/3 - 2x² + C","x³ - 4x² + C","x³/3 - 4x + C","3x² - 4 + C"]},
+  {t:2,p:"∫ (3x²+2x-1) dx",a:"x³+x²-x + C", c:["x³+x²-x + C","6x+2 + C","3x³+x² + C","x³+2x² + C"]},
+  {t:2,p:"∫ 8x³ dx",      a:"2x⁴ + C",       c:["2x⁴ + C","8x⁴ + C","24x² + C","x⁴ + C"]},
+  {t:2,p:"∫ (x³+x) dx",   a:"x⁴/4+x²/2 + C", c:["x⁴/4+x²/2 + C","x⁴+x² + C","x⁴/4+x + C","3x²+1 + C"]},
+  {t:3,p:"∫ sin(x) dx",   a:"-cos(x) + C",   c:["-cos(x) + C","cos(x) + C","-sin(x) + C","tan(x) + C"]},
+  {t:3,p:"∫ cos(x) dx",   a:"sin(x) + C",    c:["sin(x) + C","-sin(x) + C","cos(x) + C","-cos(x) + C"]},
+  {t:3,p:"∫ eˣ dx",       a:"eˣ + C",        c:["eˣ + C","xeˣ + C","eˣ/x + C","e²ˣ + C"]},
+  {t:3,p:"∫ cos(2x) dx",  a:"sin(2x)/2 + C", c:["sin(2x)/2 + C","sin(2x) + C","-sin(2x)/2 + C","2sin(2x) + C"]},
+  {t:3,p:"∫ 2eˣ dx",      a:"2eˣ + C",       c:["2eˣ + C","2xeˣ + C","e²ˣ + C","eˣ + C"]},
+  {t:3,p:"∫ 3x²(x³+5)⁴ dx",a:"(x³+5)⁵/5 + C",c:["(x³+5)⁵/5 + C","(x³+5)⁵ + C","3x²(x³+5)³ + C","(x³)⁵/5 + C"]},
+];
+
+const ZNAMES = ["∫tegral Steve","Chain Carl","Power Paula","Derive Derek","Anti-D Andy","U-Sub Uma","Trig Tony","Constant Karen"];
+
+// ─────────────────────────────────────────
+// CANVAS SETUP
+// ─────────────────────────────────────────
+let canvas, ctx, CW, CH;
+
+function resizeCanvas() {
+  const wrap = document.getElementById('canvasWrap');
+  CW = wrap.clientWidth;
+  CH = wrap.clientHeight;
+  canvas.width  = CW;
+  canvas.height = CH;
+}
+
+// ─────────────────────────────────────────
+// MAP  (Shi No Numa layout, world coords)
+// ─────────────────────────────────────────
+let MAP = {};
+
+function buildMap() {
+  const cx = CW/2, cy = CH/2;
+  const mw = Math.min(180, CW*0.28), mh = Math.min(130, CH*0.32);
+  const hw = Math.min(140, CW*0.22), hh = Math.min(100, CH*0.24);
+  const gap = Math.min(100, CW*0.14);
+
+  MAP = {
+    main:   {x:cx-mw/2, y:cy-mh/2, w:mw, h:mh, id:'main',   name:'Main Hut',            unlocked:true,  cost:0},
+    swamp1: {x:cx-mw/2-gap-hw, y:cy-mh/2-30, w:hw, h:hh, id:'swamp1', name:"Doctor's Quarters", unlocked:false, cost:1000},
+    swamp2: {x:cx+mw/2+gap,    y:cy-mh/2-30, w:hw, h:hh, id:'swamp2', name:'Storage Hut',        unlocked:false, cost:1500},
+    swamp3: {x:cx-mw/2-gap-hw, y:cy+mh/2-hh+30, w:hw, h:hh, id:'swamp3', name:'Comm Room',       unlocked:false, cost:2000},
+    swamp4: {x:cx+mw/2+gap,    y:cy+mh/2-hh+30, w:hw, h:hh, id:'swamp4', name:'Fishing Hut',     unlocked:false, cost:2500},
+  };
+
+  // Door positions (midpoint of path between main and outer hut)
+  MAP.doors = [
+    {id:'swamp1', x: MAP.swamp1.x+hw, y: MAP.swamp1.y+hh/2},
+    {id:'swamp2', x: MAP.swamp2.x,    y: MAP.swamp2.y+hh/2},
+    {id:'swamp3', x: MAP.swamp3.x+hw, y: MAP.swamp3.y+hh/2},
+    {id:'swamp4', x: MAP.swamp4.x,    y: MAP.swamp4.y+hh/2},
+  ];
+
+  // Spawn edges
+  MAP.spawns = [
+    {x:10,   y:CH/2}, {x:CW-10, y:CH/2},
+    {x:CW/2, y:10},   {x:CW/2,  y:CH-10},
+    {x:20,   y:20},   {x:CW-20, y:20},
+    {x:20,   y:CH-20},{x:CW-20, y:CH-20},
+  ];
+
+  MAP.playerStart = {x:cx, y:cy};
+}
+
+function getAreas() {
+  return ['main','swamp1','swamp2','swamp3','swamp4'].map(id=>MAP[id]);
+}
+
+// ─────────────────────────────────────────
+// GAME STATE
+// ─────────────────────────────────────────
+let G = {};
+
+function initG() {
+  G = {
+    running:  false,
+    hp:       100,
+    pts:      0,
+    kills:    0,
+    wave:     1,
+    maxWaves: 5,
+    zombies:  [],
+    px: MAP.playerStart.x,
+    py: MAP.playerStart.y,
+    pdir: 1,        // 1=right, -1=left
+    pstate:'idle',  // idle walk shoot hurt
+    shootTick: 0,
+    hurtTick:  0,
+    keys:      {},
+    activeZ:   null,
+    nearDoor:  null,
+    buyOpen:   false,
+    waveTotal: 0,
+    waveSpawned:0,
+    spawnClock:0,
+    spawnRate: 120,
+    tick:      0,
+  };
+}
+
+// ─────────────────────────────────────────
+// PIXEL ART DRAWING  (pure canvas, no img)
+// ─────────────────────────────────────────
+const SC = 3; // pixel scale
+
+// Draw one "pixel" at grid (gx,gy) relative to sprite origin
+function px(gx, gy, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(gx*SC, gy*SC, SC, SC);
+}
+
+// Teacher sprite: 16 wide × 24 tall pixels
+function drawTeacher(wx, wy, dir, state, tick) {
+  ctx.save();
+  // Centre sprite on world position
+  const ox = wx - (16*SC)/2;
+  const oy = wy - (24*SC);
+  ctx.translate(Math.round(ox + (dir<0 ? 16*SC : 0)), Math.round(oy));
+  if(dir < 0) ctx.scale(-1, 1);
+
+  const S  = state==='hurt' ? '#ff6060' : '#f0c090'; // skin
+  const BD = '#1c1c2c'; // dark robe
+  const BM = '#28283c'; // mid robe
+  const G3 = '#909090'; // beard
+  const WH = '#ffffff'; // eye white
+  const EY = '#111111'; // pupil
+
+  // ── HEAD (rows 0-6, cols 4-11) ──
+  // crown
+  const headR = [[4,11],[3,12],[3,12],[3,12],[3,12],[4,11],[5,10]];
+  headR.forEach(([l,r],row)=>{for(let c=l;c<r;c++) px(c,row,S);});
+  // eye whites
+  px(5,3,WH); px(6,3,WH); px(9,3,WH); px(10,3,WH);
+  // pupils (shift with frame)
+  const pe = Math.floor(tick/20)%2===0 ? 0 : 0;
+  px(6+pe,3,EY); px(9+pe,3,EY);
+  // beard rows 4-6
+  for(let c=4;c<12;c++) px(c,4,G3);
+  for(let c=3;c<13;c++) px(c,5,G3);
+  for(let c=4;c<11;c++) px(c,6,'#777');
+
+  // ── BODY / ROBE (rows 7-18) ──
+  for(let r=7;r<19;r++){
+    const wid = r<10 ? [4,12] : [3,13];
+    for(let c=wid[0];c<wid[1];c++) px(c,r, c===wid[0]||c===wid[1]-1 ? BD : BM);
+  }
+  // centre crease
+  for(let r=8;r<18;r++) px(8,r,BD);
+
+  // ── ARMS ──
+  const armRow = state==='shoot' ? 9 : 11;
+  for(let r=armRow;r<armRow+5;r++){
+    px(2,Math.min(r,22),BM);
+    px(13,Math.min(r,22),BM);
+  }
+  // hands
+  px(1,armRow+4,S); px(14,armRow+4,S);
+
+  // ── GUN ──
+  if(state==='shoot'){
+    for(let i=0;i<7;i++) px(14+i, armRow+2, '#333');
+    // muzzle flash
+    ctx.fillStyle='#ffff00';
+    ctx.fillRect((14+7)*SC, (armRow+1)*SC, SC*2, SC*3);
+  } else {
+    for(let i=0;i<5;i++) px(14+i, 14, '#333');
+  }
+
+  // ── LEGS ──
+  const wf = Math.floor(tick/8)%2;
+  const ll = state==='walk' ? (wf===0?1:0) : 0;
+  const rl = state==='walk' ? (wf===0?0:1) : 0;
+  for(let r=19;r<24;r++){
+    px(5, r+ll, BD); px(6, r+ll, BD);
+    px(9, r+rl, BD); px(10,r+rl, BD);
+  }
+
+  ctx.restore();
+}
+
+// Zombie: 14 wide × 22 tall, green shambling
+function drawZombie(wx, wy, hp, tick) {
+  ctx.save();
+  const ox = wx - 7*SC;
+  const oy = wy - 22*SC;
+  ctx.translate(Math.round(ox), Math.round(oy));
+
+  const ZG = hp>50 ? '#4a7c59' : '#cc4422';
+  const ZD = '#2a5030';
+  const ZE = '#ff2200';
+
+  // Head
+  for(let r=0;r<5;r++) for(let c=2;c<12;c++) px(c,r,ZG);
+  px(3,2,ZE); px(4,2,ZE); px(8,2,ZE); px(9,2,ZE);
+  // Jaw
+  for(let c=3;c<11;c++) px(c,4,'#1a0a00');
+
+  // Body
+  for(let r=5;r<15;r++) for(let c=3;c<11;c++) px(c,r,ZD);
+
+  // Outstretched arms (oscillate)
+  const ao = Math.sin(tick*0.08)*1.5|0;
+  for(let i=0;i<5;i++){
+    px(i, 6+ao, ZG);      // left arm
+    px(11+i, 6-ao, ZG);   // right arm
+  }
+  // Hands
+  px(0, 6+ao, '#2a5030');
+  px(15, 6-ao, '#2a5030');
+
+  // Legs
+  const lw = Math.sin(tick*0.1)*1|0;
+  for(let r=15;r<22;r++){
+    px(4, r+lw,  ZD); px(5, r+lw,  ZD);
+    px(8, r-lw,  ZD); px(9, r-lw,  ZD);
+  }
+
+  // HP bar above
+  ctx.fillStyle='#1a0000';
+  ctx.fillRect(0, -8, 14*SC, 5);
+  ctx.fillStyle= hp>60?'#39ff14': hp>30?'#ffb300':'#cc2200';
+  ctx.fillRect(0, -8, (14*SC)*(hp/100), 5);
+
+  ctx.restore();
+
+  // ∫ label above zombie (in world space)
+  ctx.fillStyle='#39ff14';
+  ctx.font='bold 13px Share Tech Mono';
+  ctx.textAlign='center';
+  ctx.fillText('∫ ?', wx, wy - 22*SC - 10);
+}
+
+// ─────────────────────────────────────────
+// MAP RENDERING
+// ─────────────────────────────────────────
+function drawMap() {
+  // Swamp background
+  ctx.fillStyle='#0c1508';
+  ctx.fillRect(0,0,CW,CH);
+
+  // Swamp texture
+  ctx.fillStyle='#162010';
+  for(let i=0;i<100;i++){
+    const sx=(Math.sin(i*137.5)*0.5+0.5)*(CW-4)+2;
+    const sy=(Math.cos(i*97.3)*0.5+0.5)*(CH-4)+2;
+    const sr=1+Math.abs(Math.sin(i))*3;
+    ctx.beginPath(); ctx.arc(sx,sy,sr,0,Math.PI*2); ctx.fill();
+  }
+
+  // Fog vignette
+  const fog=ctx.createRadialGradient(CW/2,CH/2,CH*0.15,CW/2,CH/2,CH*0.85);
+  fog.addColorStop(0,'rgba(0,0,0,0)');
+  fog.addColorStop(1,'rgba(0,0,0,0.65)');
+  ctx.fillStyle=fog;
+  ctx.fillRect(0,0,CW,CH);
+
+  // Paths between huts
+  const main=MAP.main;
+  const mc={x:main.x+main.w/2, y:main.y+main.h/2};
+  ['swamp1','swamp2','swamp3','swamp4'].forEach(id=>{
+    const h=MAP[id];
+    const hc={x:h.x+h.w/2, y:h.y+h.h/2};
+    ctx.strokeStyle='#1e2e12';
+    ctx.lineWidth=22;
+    ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(mc.x,mc.y); ctx.lineTo(hc.x,hc.y); ctx.stroke();
+    // path edge
+    ctx.strokeStyle='#2a3a18';
+    ctx.lineWidth=18;
+    ctx.beginPath(); ctx.moveTo(mc.x,mc.y); ctx.lineTo(hc.x,hc.y); ctx.stroke();
+  });
+
+  // Draw each hut
+  getAreas().forEach(a => {
+    const locked = !a.unlocked;
+    // Floor
+    ctx.fillStyle = locked ? '#141008' : '#3a2a18';
+    rrect(a.x, a.y, a.w, a.h, 8);
+    ctx.fill();
+    // Border
+    ctx.strokeStyle = locked ? '#2a1e08' : '#6a5030';
+    ctx.lineWidth = 2;
+    rrect(a.x, a.y, a.w, a.h, 8);
+    ctx.stroke();
+
+    if(!locked) {
+      // Roof
+      ctx.fillStyle='#5a3a1a';
+      ctx.beginPath();
+      ctx.moveTo(a.x+12, a.y+8);
+      ctx.lineTo(a.x+a.w/2, a.y-14);
+      ctx.lineTo(a.x+a.w-12, a.y+8);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='#7a5a2a'; ctx.lineWidth=1; ctx.stroke();
+      // Window dots
+      ctx.fillStyle='#ffcc44';
+      ctx.fillRect(a.x+8, a.y+a.h/2-8, 10, 10);
+      ctx.fillRect(a.x+a.w-18, a.y+a.h/2-8, 10, 10);
+    }
+
+    // Label
+    ctx.fillStyle = locked ? '#3a2810' : '#c09060';
+    ctx.font = `bold ${Math.max(8,Math.min(11,CW/100))}px Share Tech Mono`;
+    ctx.textAlign='center';
+    ctx.fillText(a.name.toUpperCase(), a.x+a.w/2, a.y+a.h/2+5);
+
+    if(locked) {
+      ctx.font='16px serif';
+      ctx.fillText('🔒', a.x+a.w/2-8, a.y+a.h/2-12);
+    }
+  });
+
+  // Draw doors
+  MAP.doors.forEach(d => {
+    const area = MAP[d.id];
+    if(area.unlocked) return;
+    const near = G.nearDoor && G.nearDoor.id===d.id;
+    // Door plank
+    ctx.fillStyle = near ? '#ffb300' : '#8b6020';
+    ctx.fillRect(d.x-18, d.y-4, 36, 8);
+    ctx.strokeStyle = near ? '#ffe080' : '#5a4010';
+    ctx.lineWidth=1; ctx.strokeRect(d.x-18,d.y-4,36,8);
+    // Glow if near
+    if(near){
+      ctx.strokeStyle='#ffb30088';
+      ctx.lineWidth=4;
+      ctx.strokeRect(d.x-20,d.y-6,40,12);
+    }
+  });
+}
+
+function rrect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r);
+  ctx.closePath();
+}
+
+// ─────────────────────────────────────────
+// MAIN LOOP
+// ─────────────────────────────────────────
+let raf;
+function loop() {
+  G.tick++;
+
+  // Move
+  if(G.running && !G.activeZ && !G.buyOpen) {
+    movePlayer();
+    moveZombies();
+  }
+  checkDoor();
+  checkContact();
+
+  // Spawn
+  if(G.running && !G.activeZ) {
+    G.spawnClock++;
+    if(G.spawnClock>=G.spawnRate && G.waveSpawned < G.waveTotal) {
+      spawnZ(); G.spawnClock=0;
+    }
+  }
+
+  // Player state timers
+  if(G.pstate==='shoot'){ G.shootTick--; if(G.shootTick<=0) G.pstate='idle'; }
+  if(G.pstate==='hurt'){  G.hurtTick--;  if(G.hurtTick<=0)  G.pstate='idle'; }
+
+  // RENDER
+  ctx.clearRect(0,0,CW,CH);
+  drawMap();
+
+  // Zombies
+  G.zombies.forEach(z=>drawZombie(z.x,z.y,z.hp,G.tick));
+
+  // Player
+  drawTeacher(G.px, G.py, G.pdir, G.pstate, G.tick);
+
+  raf = requestAnimationFrame(loop);
+}
+
+// ─────────────────────────────────────────
+// PLAYER MOVEMENT
+// ─────────────────────────────────────────
+function movePlayer() {
+  const spd = 2.8;
+  let dx=0, dy=0;
+  if(G.keys['ArrowUp']   ||G.keys['w']||G.keys['W']) dy=-spd;
+  if(G.keys['ArrowDown'] ||G.keys['s']||G.keys['S']) dy= spd;
+  if(G.keys['ArrowLeft'] ||G.keys['a']||G.keys['A']) { dx=-spd; G.pdir=-1; }
+  if(G.keys['ArrowRight']||G.keys['d']||G.keys['D']) { dx= spd; G.pdir= 1; }
+
+  if(dx!==0||dy!==0) {
+    const nx=G.px+dx, ny=G.py+dy;
+    if(inBounds(nx,ny)) { G.px=nx; G.py=ny; }
+    if(G.pstate==='idle') G.pstate='walk';
+  } else {
+    if(G.pstate==='walk') G.pstate='idle';
+  }
+
+  G.px=Math.max(16,Math.min(CW-16,G.px));
+  G.py=Math.max(24*SC,Math.min(CH-16,G.py));
+}
+
+function inBounds(x,y) {
+  // Allow movement in any unlocked area + generous corridor
+  return getAreas().some(a=>{
+    if(!a.unlocked) return false;
+    return x>=a.x-50 && x<=a.x+a.w+50 && y>=a.y-50 && y<=a.y+a.h+50;
+  });
+}
+
+// ─────────────────────────────────────────
+// ZOMBIE MOVEMENT
+// ─────────────────────────────────────────
+function moveZombies() {
+  const spd = 0.55 + G.wave*0.08;
+  G.zombies.forEach(z=>{
+    const dx=G.px-z.x, dy=G.py-z.y;
+    const d=Math.sqrt(dx*dx+dy*dy)||1;
+    z.x+=dx/d*spd; z.y+=dy/d*spd;
+  });
+}
+
+function checkContact() {
+  if(G.activeZ||G.buyOpen) return;
+  G.zombies.forEach(z=>{
+    if(!G.activeZ && dist(z.x,z.y,G.px,G.py)<34) triggerQ(z.id);
+  });
+}
+
+function dist(x1,y1,x2,y2){return Math.sqrt((x1-x2)**2+(y1-y2)**2);}
+
+// ─────────────────────────────────────────
+// DOOR CHECK
+// ─────────────────────────────────────────
+function checkDoor() {
+  G.nearDoor=null;
+  MAP.doors.forEach(d=>{
+    if(MAP[d.id].unlocked) return;
+    if(dist(G.px,G.py,d.x,d.y)<70) G.nearDoor=d;
+  });
+  document.getElementById('doorHint').style.opacity = G.nearDoor ? '1':'0';
+}
+
+// ─────────────────────────────────────────
+// SPAWN
+// ─────────────────────────────────────────
+function spawnZ(){
+  const sp=MAP.spawns[Math.floor(Math.random()*MAP.spawns.length)];
+  const tier=G.wave<=2?1:G.wave<=4?2:3;
+  const pool=QS.filter(q=>q.t<=tier);
+  G.zombies.push({
+    id:'z'+G.tick+Math.random(),
+    x:sp.x+(Math.random()-0.5)*40,
+    y:sp.y+(Math.random()-0.5)*40,
+    hp:100,
+    qi:Math.floor(Math.random()*pool.length),
+    tier,
+    name:ZNAMES[Math.floor(Math.random()*ZNAMES.length)],
+  });
+  G.waveSpawned++;
+  updateHUD();
+}
+
+// ─────────────────────────────────────────
+// WAVE
+// ─────────────────────────────────────────
+function startWave(){
+  G.waveTotal = 3+G.wave*2;
+  G.waveSpawned=0; G.spawnClock=0;
+  G.spawnRate=Math.max(55,130-G.wave*12);
+  G.running=true;
+  showBanner('WAVE '+G.wave);
+  document.getElementById('waveBadge').textContent='WAVE '+G.wave;
+}
+
+function checkWaveClear(){
+  if(G.zombies.length===0 && G.waveSpawned>=G.waveTotal){
+    if(G.wave>=G.maxWaves){setTimeout(winGame,600);return;}
+    G.wave++; setTimeout(startWave,2200);
+  }
+}
+
+// ─────────────────────────────────────────
+// QUESTIONS
+// ─────────────────────────────────────────
+function triggerQ(zid){
+  if(G.activeZ) return;
+  G.activeZ=zid; G.running=false;
+  const z=G.zombies.find(z=>z.id===zid); if(!z) return;
+  const tier=G.wave<=2?1:G.wave<=4?2:3;
+  const pool=QS.filter(q=>q.t<=tier);
+  const q=pool[z.qi%pool.length];
+
+  document.getElementById('qZName').textContent=`🧟 ${z.name} attacks!`;
+  document.getElementById('qProb').textContent=q.p;
+  document.getElementById('qRes').textContent='';
+  document.getElementById('qRes').className='';
+
+  const ch=document.getElementById('qChoices');
+  ch.innerHTML='';
+  [...q.c].sort(()=>Math.random()-.5).forEach(ans=>{
+    const b=document.createElement('button');
+    b.className='qc'; b.textContent=ans;
+    b.onclick=()=>answer(ans,q.a,zid,b);
+    ch.appendChild(b);
+  });
+  document.getElementById('qPanel').classList.add('open');
+}
+
+function answer(chosen,correct,zid,btn){
+  document.querySelectorAll('.qc').forEach(b=>b.onclick=null);
+  const res=document.getElementById('qRes');
+
+  if(chosen===correct){
+    btn.classList.add('ok');
+    res.textContent='☠ CORRECT! ZOMBIE DESTROYED!'; res.className='good';
+    G.pstate='shoot'; G.shootTick=30;
+
+    const z=G.zombies.find(z=>z.id===zid);
+    const earned=G.wave*100+(z?.tier||1)*50;
+    G.pts+=earned; G.kills++;
+    floatText(G.px,G.py-30,'+'+earned+' PTS','pts');
+    floatText(G.px,G.py-50,'☠ KILL!','kill');
+    kfAdd(z?.name||'Zombie');
+    G.zombies=G.zombies.filter(z=>z.id!==zid);
+    setTimeout(closeQ,900);
+  } else {
+    btn.classList.add('no');
+    document.querySelectorAll('.qc').forEach(b=>{ if(b.textContent===correct) b.classList.add('ok'); });
+    const dmg=15+G.wave*4;
+    res.textContent=`WRONG! -${dmg} HP!  Ans: ${correct}`; res.className='bad';
+    G.hp-=dmg;
+    G.pstate='hurt'; G.hurtTick=30;
+    floatText(G.px,G.py-30,`-${dmg} HP`,'hurt');
+    if(G.hp<=0){setTimeout(gameOver,700);return;}
+    setTimeout(closeQ,2000);
+  }
+  updateHUD();
+}
+
+function closeQ(){
+  document.getElementById('qPanel').classList.remove('open');
+  G.activeZ=null; G.running=true;
+  checkWaveClear();
+}
+
+// ─────────────────────────────────────────
+// BUY SYSTEM
+// ─────────────────────────────────────────
+function openBuy(){
+  if(!G.nearDoor) return;
+  G.buyOpen=true; G.running=false;
+  const d=G.nearDoor, a=MAP[d.id];
+  document.getElementById('buyInfo').innerHTML=
+    `Unlock <b style="color:#ffb300">${a.name}</b><br>Cost: <b style="color:#ffb300">${a.cost} pts</b> &nbsp;|&nbsp; You have: <b style="color:#39ff14">${G.pts} pts</b>`;
+  const rows=document.getElementById('buyRows');
+  rows.innerHTML='';
+  const row=document.createElement('div'); row.className='brow';
+  const nb=document.createElement('span'); nb.className='bname'; nb.textContent=a.name;
+  const cb=document.createElement('span'); cb.className='bcost'; cb.textContent=a.cost+' PTS';
+  const bb=document.createElement('button'); bb.className='bbtn';
+  bb.disabled=G.pts<a.cost;
+  bb.textContent=G.pts>=a.cost?'UNLOCK':'NEED MORE PTS';
+  bb.onclick=()=>{
+    if(G.pts<a.cost) return;
+    G.pts-=a.cost; a.unlocked=true;
+    floatText(G.px,G.py-40,'AREA UNLOCKED!','pts');
+    updateHUD(); closeBuy();
+  };
+  row.append(nb,cb,bb); rows.appendChild(row);
+  document.getElementById('buyPanel').classList.add('open');
+}
+
+function closeBuy(){
+  document.getElementById('buyPanel').classList.remove('open');
+  G.buyOpen=false; G.running=true;
+}
+
+// ─────────────────────────────────────────
+// VFX
+// ─────────────────────────────────────────
+function floatText(x,y,txt,cls){
+  const el=document.createElement('div');
+  el.className='ft '+cls;
+  el.style.left=x+'px'; el.style.top=y+'px';
+  el.textContent=txt;
+  document.getElementById('canvasWrap').appendChild(el);
+  setTimeout(()=>el.remove(),1000);
+}
+
+function kfAdd(name){
+  const kf=document.getElementById('kf');
+  const e=document.createElement('div');
+  e.className='ke'; e.textContent=`🔫 ${name} neutralized`;
+  kf.prepend(e); setTimeout(()=>e.remove(),3000);
+}
+
+function showBanner(txt){
+  const b=document.getElementById('waveBanner');
+  b.textContent=txt; b.style.opacity='1';
+  setTimeout(()=>b.style.opacity='0',2200);
+}
+
+// ─────────────────────────────────────────
+// HUD
+// ─────────────────────────────────────────
+function updateHUD(){
+  document.getElementById('hPts').textContent=G.pts;
+  document.getElementById('hKills').textContent=G.kills;
+  document.getElementById('hZombies').textContent=G.zombies.length;
+  document.getElementById('hpFill').style.width=Math.max(0,G.hp)+'%';
+  document.getElementById('hpFill').style.background=G.hp>50?'#cc2200':G.hp>25?'#ffb300':'#ff0000';
+}
+
+// ─────────────────────────────────────────
+// WIN / LOSE
+// ─────────────────────────────────────────
+function gameOver(){
+  cancelAnimationFrame(raf); G.running=false;
+  document.getElementById('goTitle').textContent='YOU DIED';
+  document.getElementById('goTitle').style.color='#cc2200';
+  endStats();
+}
+function winGame(){
+  cancelAnimationFrame(raf); G.running=false;
+  document.getElementById('goTitle').textContent='VICTORY!';
+  document.getElementById('goTitle').style.color='#39ff14';
+  endStats();
+}
+function endStats(){
+  document.getElementById('goP').textContent=G.pts;
+  document.getElementById('goK').textContent=G.kills;
+  document.getElementById('goW').textContent=G.wave;
+  document.getElementById('goA').textContent=getAreas().filter(a=>a.unlocked&&a.id!=='main').length;
+  showScreen('goScreen');
+}
+
+// ─────────────────────────────────────────
+// START
+// ─────────────────────────────────────────
+function startGame(){
+  showScreen('gameScreen');
+  canvas=document.getElementById('gc');
+  ctx=canvas.getContext('2d');
+
+  // Size canvas AFTER screen is shown so layout is complete
+  requestAnimationFrame(()=>{
+    resizeCanvas();
+    buildMap();
+    initG();
+    G.px=MAP.playerStart.x;
+    G.py=MAP.playerStart.y;
+
+    document.addEventListener('keydown',e=>{
+      G.keys[e.key]=true;
+      if((e.key==='e'||e.key==='E')&&G.nearDoor) openBuy();
+      e.preventDefault();
+    });
+    document.addEventListener('keyup',e=>{ G.keys[e.key]=false; });
+
+    updateHUD();
+    setTimeout(startWave,600);
+    loop();
+  });
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+window.addEventListener('resize',()=>{
+  if(canvas){ resizeCanvas(); buildMap(); }
+});
+</script>
+</body>
+</html>
